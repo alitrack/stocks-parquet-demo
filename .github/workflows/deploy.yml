@@ -23,20 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 396MB of parquet cannot live in git (100MB/file hard cap); it ships as a
-      # release asset and is unpacked at deploy time. Same trick as the wasm
-      # blobs below (pattern proven in places-parquet-demo).
       - name: Fetch data release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p web/data
-          gh release download v1-data -R "${{ github.repository }}" -p 'data-v1.tar' -O /tmp/data.tar
-          test $(stat -c%s /tmp/data.tar) -gt 390000000
+          gh release download v2-data -R "${{ github.repository }}" -p 'data-v2.tar' -O /tmp/data.tar
+          printf '%s  /tmp/data.tar\n' c4b14202654df59535b755def20e7ac126b6b4d8313a79b0a282e893043646f1 | sha256sum -c -
           tar -xf /tmp/data.tar -C web
           test "$(ls web/data | wc -l)" -eq 41
-          test "$(du -sb web/data | cut -f1)" -ge 390000000
-          test "$(du -sb web/data | cut -f1)" -le 410000000
           stat -c '%n %s' web/stats.json
 
       # duckdb-wasm blobs (34MB) fetched from the npm registry tarball at deploy

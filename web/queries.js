@@ -159,12 +159,12 @@ window.QUERIES = [
  },
  {
   "id": "j1",
-  "title": "daily×intraday 聚合 join（桌面 67× 名场面）",
-  "note": "补充 join：朴素 2.83 亿中间行",
+  "title": "按代码关联并聚合",
+  "note": "补充 join：按代码共有 480,993,706 对",
   "sql": "SELECT i.symbol, round(avg(i.price),3) AS avg_quote, round(avg(d.price),3) AS avg_daily, count(*) AS quotes FROM stocks_intraday i INNER JOIN stocks_daily d ON i.symbol = d.symbol GROUP BY i.symbol ORDER BY quotes DESC LIMIT 20",
   "files": "both_all",
   "expectRows": 20,
-  "refNativeMs": 38.5,
+  "refNativeMs": 36.7,
   "refChMs": 2579.0,
   "params": {}
  }

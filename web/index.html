@@ -1,408 +1,153 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>stocks-parquet-demo — 43M 行美股在浏览器里查</title>
-<style>
-  :root{--ink:#1a2333;--sub:#5b6b85;--line:#e3e8f0;--bg:#f7f9fc;--card:#fff;--acc:#2563eb;--ok:#059669;--warn:#b45309;--bad:#dc2626}
-  *{box-sizing:border-box;margin:0}
-  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:24px}
-  .wrap{max-width:1080px;margin:0 auto}
-  h1{font-size:22px}
-  .sub{color:var(--sub);margin:6px 0 14px;font-size:14px}
-  .about{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;line-height:1.7;margin-bottom:14px}
-  .about a{color:var(--acc)}
-  #engineStatus{font-size:13px;color:var(--warn);margin:10px 0}
-  .meta{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin:8px 0 16px}
-  .meta b{color:var(--ink)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-  .card h3{font-size:15px}
-  .card .note{color:var(--sub);font-size:12.5px;margin:2px 0 8px}
-  .params{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
-  .params label{font-size:12px;color:var(--sub)}
-  .params input{border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-family:ui-monospace,monospace;font-size:13px;width:110px}
-  .params input.bad{border-color:var(--bad)}
-  .badge{display:inline-block;font-size:11px;border-radius:20px;padding:1px 9px;margin-right:6px;border:1px solid var(--line);color:var(--sub)}
-  .badge.data{background:#eef2ff;color:var(--acc);border-color:#c7d2fe}
-  .badge.ok{background:#ecfdf5;color:var(--ok);border-color:#a7f3d0}
-  .badge.err{background:#fef2f2;color:var(--bad);border-color:#fecaca}
-  details{margin:6px 0}
-  details pre{font-size:11.5px;background:#f4f6fa;border:1px solid var(--line);border-radius:6px;padding:8px;overflow:auto;max-height:180px;white-space:pre-wrap;word-break:break-all}
-  .est{font-size:12.5px;color:var(--warn);margin:6px 0;padding:6px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px}
-  .est b{color:#92400e}
-  button.run{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:7px 18px;font-size:13.5px;cursor:pointer;margin-top:6px}
-  button.run:disabled{background:#93c5fd;cursor:wait}
-  button.retry{background:#fff;color:var(--bad);border:1px solid var(--bad);border-radius:8px;padding:4px 12px;font-size:12px;cursor:pointer;margin-top:6px}
-  .result{margin-top:10px}
-  .rt{font-size:12.5px;color:var(--sub);margin-bottom:6px}
-  .rt b{color:var(--ink)}
-  .ref{font-size:11.5px;color:var(--sub);margin-top:4px}
-  table.res{border-collapse:collapse;font-family:ui-monospace,SFMono-Regular,monospace;font-size:11.5px;max-height:300px;overflow:auto;display:block}
-  table.res th,table.res td{border:1px solid var(--line);padding:3px 8px;text-align:right;white-space:nowrap}
-  table.res th{background:#f4f6fa;position:sticky;top:0}
-  table.res td.s,table.res th.s{text-align:left}
-  .errbox{font-size:12.5px;color:var(--bad);background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px;margin-top:8px}
-  footer{margin-top:26px;font-size:12px;color:var(--sub);line-height:1.8;border-top:1px solid var(--line);padding-top:12px}
-  footer a{color:var(--acc)}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>stocks-parquet-demo</h1>
-  <div class="sub">43,360,773 行真实美股（1970–2011，未复权）· DuckDB-WASM 本地引擎 · 布局即索引 · 零后端零 CDN</div>
-
-  <div class="about">
-    <p><b>这是什么</b> — trillionrows.com/dataset/stocks 的 43.36M 行数据，切成 41 个按查询键排序的 zstd parquet（26 daily 首字母分片 + 12 intraday 年×源分片 + 3 小表），
-    按需 fetch 进你浏览器里的 DuckDB。点查询前先给<b>报价</b>（要拿几个文件/多少 MB），执行后如实对账；卡片尾注桌面引擎实测数字做参照。</p>
-    <p><b>出处链</b> —
-      <a href="https://trillionrows.com/dataset/stocks" target="_blank">trillionrows stocks</a>（ClickHouse 数据目录）·
-      <a href="https://www.cs.cmu.edu/~pavlo/datasets/stocks/" target="_blank">CMU Andy Pavlo 原始数据</a> ·
-      基准报告《trillionrows stocks × DuckDB 性能实测》（claw wiki，2026-12-25）·
-      蓝本 <a href="https://github.com/alitrack/places-parquet-demo" target="_blank">places-parquet-demo</a> ·
-      <a href="https://github.com/alitrack/stocks-parquet-demo" target="_blank">本页源码</a>
-    </p>
-  </div>
-
-  <div id="engineStatus">加载引擎（duckdb-eh.wasm 34MB，本地 vendor）…</div>
-  <div class="meta" id="meta" style="display:none">
-    <span>引擎启动 <b id="mBoot">–</b></span>
-    <span>数据总量 <b>396 MB / 41 文件</b></span>
-    <span>已缓存 <b id="mCached">0 MB / 0 文件</b></span>
-    <span>行数 <b id="mRows">–</b></span>
-  </div>
-
-  <div class="grid" id="cards"></div>
-
-  <footer>
-    <b>诚实边界</b> — 数据 license 未声明（CMU 原始出处，商用需联系作者）；估算≠实测（估算基于构建期行组统计，实测才算数）；
-    全部数据驻浏览器内存（桌面级，移动端勿试）；引擎 duckdb-wasm 1.32.0（eh 变体，<b>单线程</b>内核 ≈ DuckDB 1.4.3）+ parquet 扩展 v1.4.3，
-    与基准报告的桌面 DuckDB 2.0.1（4 线程）是不同版本与线程数——对照数字只作数量级参照，全量扫描类查询会慢一个数量级属预期；
-    CMU 页面自述 14,910,339 行与实测 14,910,341 行差 2（报告矛盾地图 #3）。
-  </footer>
-</div>
-
-<script src="queries.js"></script>
-<script type="module">
-import * as duckdb from './vendor/duckdb-wasm.esm.js';
-
-const statusEl = document.getElementById('engineStatus');
-const t0 = performance.now();
-const BIG_TABLES = {stocks_daily: 'daily', stocks_intraday: 'intraday'};
-const loaded = {daily: new Set(), intraday: new Set()};  // registered file basenames
-let db, conn, STATS;
-
-// ---------- boot ----------
-const worker = await duckdb.createWorker(
-  new URL('./vendor/duckdb-browser-eh.worker.js', location.href).href);
-statusEl.textContent = '实例化引擎…';
-db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker);
-await db.instantiate(new URL('./vendor/duckdb-eh.wasm', location.href).href);
-await db.open({ allowUnsignedExtensions: true });
-conn = await db.connect();
-const bootMs = Math.round(performance.now() - t0);
-
-// parquet extension: self-hosted, same-origin
-try {
-  const repo = location.origin + location.pathname.replace(/[^/]*$/, '') + 'extensions';
-  await conn.query(`SET custom_extension_repository='${repo}'`);
-  await conn.query(`SET autoinstall_extension_repository=true`);
-  await conn.query('FORCE INSTALL parquet');
-  await conn.query('LOAD parquet');
-} catch (e) {
-  console.warn('parquet ext install failed', e);
-  statusEl.textContent = 'parquet 扩展加载失败：' + e;
-  throw e;
-}
-
-// small tables + stats manifest
-async function fetchBuf(p) {
-  const r = await fetch(p);
-  if (!r.ok) throw new Error(`fetch ${p} -> HTTP ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
-}
-const SMALL = ['stocks_symbols', 'stocks_listings', 'stocks_intraday_symbols'];
-const t1 = performance.now();
-for (const s of SMALL) {
-  await db.registerFileBuffer(s + '.parquet', await fetchBuf('data/' + s + '.parquet'));
-  await conn.query(`CREATE VIEW ${s} AS SELECT * FROM read_parquet('${s}.parquet')`);
-}
-try {
-  const sr = await fetch('stats.json');
-  if (!sr.ok) throw new Error('HTTP ' + sr.status);
-  STATS = await sr.json();
-} catch (e) {
-  statusEl.textContent = 'stats.json 加载失败：' + e.message;
-  throw e;
-}
-const smallMs = Math.round(performance.now() - t1);
-
-statusEl.style.display = 'none';
-document.getElementById('meta').style.display = '';
-document.getElementById('mBoot').textContent = (bootMs / 1000).toFixed(1) + ' s (+' + smallMs + 'ms 小表)';
-document.getElementById('mRows').textContent = '43,360,773';
-
-// ---------- file resolution ----------
-function chunkOf(ch) { return ch <= 'G' ? 'A_to_G' : (ch <= 'P' ? 'H_to_P' : 'Q_to_Z'); }
-
-function filesFor(card, params) {
-  const dailyAll = Object.keys(STATS.files).filter(k => k.startsWith('daily_')).sort();
-  const intraAll = Object.keys(STATS.files).filter(k => k.startsWith('intraday_')).sort();
-  switch (card.files) {
-    case 'none': return [];
-    case 'daily_all': return dailyAll;
-    case 'intraday_all': return intraAll;
-    case 'both_all': return dailyAll.concat(intraAll);
-    case 'daily_sym': {
-      const s = (params.symbol || '').toUpperCase();
-      return s ? ['daily_' + s[0]] : [];
-    }
-    case 'intraday_symdate': {
-      const s = (params.symbol || '').toUpperCase();
-      const d = params.date || '';
-      if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return [];
-      return ['intraday_' + d.slice(0, 4) + '_' + chunkOf(s[0])];
-    }
-  }
-  return [];
-}
-
-function estimateFor(card, params) {
-  const raw = filesFor(card, params);
-  const names = raw.filter(n => STATS.files[n]);
-  const missing = raw.filter(n => !STATS.files[n]);
-  if (missing.length) {
-    return {text: `⚠ 无对应数据文件：${missing.join(', ')}（该 symbol/年份组合可能无数据）`,
-            names: [], need: [], bytes: 0, missing};
-  }
-  if (!names.length) return {text: '仅小表（已在内存），零网络', names, need: [], bytes: 0, missing: []};
-  let bytes = 0, rows = 0, rgs = 0, hit = 0;
-  for (const n of names) {
-    const m = STATS.files[n];
-    bytes += m.bytes; rows += m.rows; rgs += m.row_groups.length;
-    for (const g of m.row_groups) { hit += g.rows; }  // full-file rows by default
-  }
-  let extra = '';
-  if ((card.files === 'daily_sym' || card.files === 'intraday_symdate') && names.length === 1) {
-    const s = (params.symbol || '').toUpperCase();
-    const m = STATS.files[names[0]];
-    const hitRgs = m.row_groups.filter(g => s >= g.sym_min && s <= g.sym_max);
-    if (hitRgs.length) {
-      extra = `；行组剪枝：${s} 落在 ${hitRgs.length}/${m.row_groups.length} 个行组（约 ${hitRgs.reduce((a, g) => a + g.rows, 0).toLocaleString()} 行命中区间）`;
-    }
-  }
-  const mb = (bytes / 1e6).toFixed(1);
-  const need = names.filter(n => !loaded[n.startsWith('daily_') ? 'daily' : 'intraday'].has(n));
-  return {
-    text: `将获取 ${names.length} 个文件 / ${(mb)} MB / 覆盖 ${rows.toLocaleString()} 行（${rgs} 行组）` +
-      (need.length ? `，其中 ${need.length} 个待下载` : '，全部已在内存（零网络）') + extra,
-    names, need, bytes, missing: []
-  };
-}
-
-// ---------- fetch + view rebuild ----------
-async function ensureFiles(names, onProgress) {
-  const want = names.filter(n => !loaded[n.startsWith('daily_') ? 'daily' : 'intraday'].has(n));
-  // Phase 1: fetch ALL missing buffers first — all-or-nothing. A fetch failure
-  // throws before anything is registered, so `loaded` and the views never hold
-  // a half-loaded file set (duckdb-wasm 1.32.0 has no unregisterFileBuffer).
-  const bufs = [];
-  for (let i = 0; i < want.length; i++) {
-    const n = want[i];
-    onProgress && onProgress(i + 1, want.length, n);
-    let buf;
-    try {
-      buf = await fetchBuf('data/' + n + '.parquet');
-    } catch (e) {
-      throw new Error(`数据文件不存在或下载失败: ${n}.parquet → ${e.message}（该 symbol/年份组合可能无数据）`);
-    }
-    bufs.push([n, buf]);
-  }
-  // Phase 2: register + mark loaded
-  const fresh = {daily: [], intraday: []};
-  for (const [n, buf] of bufs) {
-    const t = n.startsWith('daily_') ? 'daily' : 'intraday';
-    await db.registerFileBuffer(n + '.parquet', buf);
-    loaded[t].add(n);
-    fresh[t].push(n);
-  }
-  if (fresh.daily.length) await rebuildView('stocks_daily', [...loaded.daily]);
-  if (fresh.intraday.length) await rebuildView('stocks_intraday', [...loaded.intraday]);
-  updateMeta();
-}
-
-async function rebuildView(view, names) {
-  if (!names.length) return;
-  const list = names.map(n => `'${n}.parquet'`).join(', ');
-  await conn.query(`CREATE OR REPLACE VIEW ${view} AS SELECT * FROM read_parquet([${list}])`);
-}
-
-function updateMeta() {
-  let bytes = 0, n = 0;
-  for (const t of ['daily', 'intraday']) {
-    for (const k of loaded[t]) { bytes += STATS.files[k].bytes; n++; }
-  }
-  for (const s of SMALL) { bytes += STATS.files[s].bytes; n++; }
-  document.getElementById('mCached').textContent = (bytes / 1e6).toFixed(1) + ' MB / ' + n + ' 文件';
-}
-
-// ---------- param validation ----------
-function paramValue(input, pattern) {
-  const v = input.value.trim();
-  const re = new RegExp('^(?:' + pattern + ')$');
-  input.classList.toggle('bad', !re.test(v));
-  return re.test(v) ? v : null;
-}
-
-// ---------- cards ----------
-let runQueue = Promise.resolve();   // global serial queue (views are global)
-let Q_BUSY = false;
-const cardsEl = document.getElementById('cards');
-const els = {};
-for (const card of window.QUERIES) {
-  const el = document.createElement('div');
-  el.className = 'card';
-  el.innerHTML = `
-    <h3>${card.title}</h3>
-    <div class="note">${card.note} · 期望 <b>${card.expectRows.toLocaleString()}</b> 行</div>
-    <div class="params">${Object.entries(card.params || {}).map(([k, p]) =>
-      `<span><label>${k} </label><input data-p="${k}" value="${p.default}" spellcheck="false"></span>`).join('')}
-    </div>
-    <details><summary>SQL（可展开）</summary><pre>${card.sql.replace(/</g, '&lt;')}</pre></details>
-    <div class="est" data-est>–</div>
-    <button class="run">运行</button>
-    <div class="result" data-result></div>`;
-  cardsEl.appendChild(el);
-  els[card.id] = el;
-
-  const inputs = [...el.querySelectorAll('input')];
-  const getParams = () => {
-    const out = {};
-    let bad = false;
-    for (const inp of inputs) {
-      const v = paramValue(inp, card.params[inp.dataset.p].pattern);
-      if (v === null) bad = true; else out[inp.dataset.p] = v;
-    }
-    return bad ? null : out;
-  };
-  const refreshEst = () => {
-    const params = getParams() || Object.fromEntries(inputs.map(i => [i.dataset.p, i.value]));
-    el.querySelector('[data-est]').textContent = '报价：' + estimateFor(card, params).text;
-  };
-  inputs.forEach(i => i.addEventListener('input', refreshEst));
-  refreshEst();
-
-  const runBtn = el.querySelector('.run');
-  const runResEl = el.querySelector('[data-result]');
-  const doRun = async () => {
-    const btn = runBtn;
-    const resEl = runResEl;
-    const params = getParams();
-    if (params === null) {
-      resEl.innerHTML = `<div class="errbox">参数不合法（symbol 限 A-Z0-9^.\\-，date 限 YYYY-MM-DD）</div>`;
-      return;
-    }
-    const est = estimateFor(card, params);
-    if (est.missing && est.missing.length) {
-      resEl.innerHTML = `<div class="errbox">无对应数据文件：${est.missing.join(', ')}（该 symbol/年份组合可能无数据）</div>`;
-      return;
-    }
-    if (est.bytes > 300e6 &&
-        !confirm(`本查询需下载约 ${(est.bytes / 1e6).toFixed(0)} MB 数据进浏览器内存，继续？`)) {
-      return;
-    }
-    btn.disabled = true;
-    resEl.innerHTML = '';
-    try {
-      if (est.names.length) {
-        const prog = document.createElement('div');
-        prog.className = 'rt'; resEl.appendChild(prog);
-        await ensureFiles(est.names, (i, n, name) => {
-          prog.textContent = `下载数据 ${i}/${n}：${name}.parquet …`;
-        });
-        prog.remove();
-      }
-      let sql = card.sql;
-      for (const [k, v] of Object.entries(params)) {
-        sql = sql.replaceAll(`@@${k}@@`, `'${v.replace(/'/g, "''")}'`);
-      }
-      const q0 = performance.now();
-      const table = await conn.query(sql);
-      const wallMs = Math.round(performance.now() - q0);
-      renderResult(resEl, card, table, wallMs);
-    } catch (e) {
-      resEl.innerHTML = `<div class="errbox">失败：${String(e && e.message || e).slice(0, 300)}
-        <br><button class="retry">重试</button></div>`;
-      resEl.querySelector('.retry').addEventListener('click', () => runBtn.click());
-      console.error(card.id, e);
-    } finally {
-      btn.disabled = false;
-    }
-  };
-  // Serialize the whole click → fetch → rebuild → query → render chain across
-  // ALL cards: a second click must not rebuild a global view between another
-  // card's rebuildView and its conn.query.
-  runBtn.addEventListener('click', () => {
-    if (Q_BUSY) {
-      runResEl.innerHTML = '<div class="rt">排队中（前一查询执行中）…</div>';
-    }
-    Q_BUSY = true;
-    runBtn.disabled = true;
-    runQueue = runQueue.then(async () => {
-      try { await doRun(); } catch (e) {
-        console.error('runQueue', card.id, e);
-        runResEl.innerHTML = `<div class="errbox">内部错误：${String(e && e.message || e).slice(0, 200)}</div>`;
-      }
-      Q_BUSY = false;
-      runBtn.disabled = false;
-    });
-  });
-}
-
-function renderResult(resEl, card, table, wallMs) {
-  const rows = table.numRows;
-  const fields = table.schema.fields;
-  const cols = fields.map(f => f.name);
-  const isDateCol = {};
-  for (const f of fields) {
-    const t = String(f.type);
-    isDateCol[f.name] = /Timestamp|Date/.test(t);
-  }
-  const ok = rows === card.expectRows;
-  let html = `<div class="rt"><span class="badge ${ok ? 'ok' : 'err'}">${ok ? '✓ 行数与基准一致' : '✗ 行数 ' + rows + ' ≠ 期望 ' + card.expectRows}</span>
-    返回 <b>${rows.toLocaleString()}</b> 行 · 浏览器墙钟 <b>${wallMs} ms</b></div>`;
-  html += `<div class="ref">桌面参照（基准报告）：DuckDB native 4 线程 ${card.refNativeMs} ms · clickhouse-local 27.1.1 ${card.refChMs} ms</div>`;
-  const maxR = Math.min(rows, 100);
-  if (maxR > 0) {
-    const idx = {};
-    cols.forEach((c, i) => idx[c] = i);
-    const colData = {};
-    for (const c of cols) { try { colData[c] = table.getChildAt(idx[c]); } catch (e) { colData[c] = null; } }
-    const fmt = (v, c) => {
-      if (v == null) return '';
-      if (isDateCol[c]) {
-        const ms = Number(v);
-        if (!isNaN(ms)) return new Date(ms).toISOString().slice(0, 10);
-      }
-      if (v instanceof Date) return v.toISOString().slice(0, 19).replace('T', ' ');
-      return String(v);
-    };
-    html += '<table class="res"><thead><tr>' + cols.map(c => `<th class="s">${c}</th>`).join('') + '</tr></thead><tbody>';
-    for (let r = 0; r < maxR; r++) {
-      html += '<tr>' + cols.map(c => {
-        let v = '';
-        try { v = colData[c] ? fmt(colData[c].get(r), c) : ''; } catch (e) { v = '?'; }
-        return `<td class="s">${v}</td>`;
-      }).join('') + '</tr>';
-    }
-    html += `</tbody></table><div class="ref">（前 ${maxR} 行）</div>`;
-  }
-  resEl.innerHTML = html;
-}
-
-// expose for testing (dogfood/automation)
-window.__APP = {db, conn, loaded, STATS, els, cards: window.QUERIES, filesFor, estimateFor, ensureFiles};
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>datasets / stocks — DuckDB</title>
+    <link rel="stylesheet" href="stocks.css" />
+  </head>
+  <body>
+    <header>
+      <div class="line">
+        <h1>
+          <a href="https://trillionrows.com/dataset/stocks">datasets</a> /
+          <a href="#tables">stocks</a>
+        </h1>
+        <small>finance</small><span>static · DuckDB-WASM</span>
+        <div class="right">
+          <a
+            class="button"
+            href="https://github.com/alitrack/stocks-parquet-demo"
+            >GitHub ↗</a
+          >
+          <button id="theme">dark</button>
+        </div>
+      </div>
+      美股历史行情 — Andy Pavlo 收集的两组未复权价格，1970–2006 年日线与
+      2008–2011 年日内报价。
+    </header>
+    <main>
+      <div id="tables" class="band line">
+        <b id="summary">载入文件目录…</b>
+        <nav class="right">
+          <a href="#get">获取</a> · <a href="#examples">示例</a> ·
+          <a href="#bench">性能</a> · <a href="#docs">文档</a>
+        </nav>
+      </div>
+      <div id="catalog"></div>
+      <section id="panel" hidden></section>
+      <h2 id="get">Get it</h2>
+      <div class="band line">
+        <b>使用 DuckDB</b><button id="cli">CLI</button
+        ><button id="python">Python</button
+        ><a class="button" href="#examples">浏览器运行 ↓</a
+        ><button class="right" id="copy">copy</button>
+      </div>
+      <pre id="snippet"></pre>
+      <div class="line info">
+        <span
+          >示例只读 IBM 所在的 I 分片。<a
+            href="https://github.com/alitrack/stocks-parquet-demo/releases/download/v2-data/data-v2.tar"
+            >下载全套 Parquet 与清单 ↓</a
+          ></span
+        ><span class="right" id="engineStatus" role="status"
+          >首次运行时加载约 34 MB 引擎</span
+        ><span id="mCached"></span>
+      </div>
+      <h2 id="examples">Example queries</h2>
+      <div id="cards"></div>
+      <h2 id="bench">Performance</h2>
+      <div class="band"><b>单机查询 · 4 线程，预热后 3 轮中位数</b></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>查询</th>
+              <th>DuckDB 2.0.1</th>
+              <th>clickhouse-local 27.1.1</th>
+            </tr>
+          </thead>
+          <tbody id="timings"></tbody>
+        </table>
+      </div>
+      <p>
+        同机原生表与 MergeTree 对照。DuckDB 从 Python 提交到取回结果，ClickHouse
+        使用 --time，均不计进程启动。浏览器采用单线程 DuckDB-WASM 1.32.0（内核
+        1.4.3），本页的 SQL 计时不含文件获取。下方改写实验单独复跑。
+      </p>
+      <details id="rewrite">
+        <summary>为什么关联查询的差距从 66 倍缩到 1.5 倍？</summary>
+        <p>
+          原写法按代码关联再聚合，两边分别用了 36.64 和 2,426
+          ms。先分组再连接只用 36.10 和 54 ms。DuckDB
+          在原计划中已经把聚合推到连接两侧。前 20
+          行逐列一致。这道题只按代码配对，不能代替按交易日对齐。
+        </p>
+        <pre id="alt"></pre>
+      </details>
+      <div class="band"><b>Parquet 编码与分发体积</b></div>
+      <p>
+        同一批 41 个文件，保留行序与行组。V1 + Zstd 为 396.34 MB，V2 为 334.90
+        MB，本站使用 V2 + Zstd 9，共 322.85 MB，较 V1 减少 18.54%。下表按十进制
+        MB 计。
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>文件</th>
+              <th>V1</th>
+              <th>V2</th>
+              <th>V2 + Zstd 9</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>日线</td>
+              <td>160.57</td>
+              <td>153.09</td>
+              <td>148.06</td>
+            </tr>
+            <tr>
+              <td>日内</td>
+              <td>234.96</td>
+              <td>181.00</td>
+              <td>174.01</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="docs">Documentation</h2>
+      <div class="band"><b>Tables</b></div>
+      <div id="schema"></div>
+      <div class="band"><b>Reading it</b></div>
+      <p>
+        两张行情表共 43,296,867 行，另外 63,906
+        行来自三张辅助表。日线按代码首字母分片，日内按年份和代码范围分片。浏览器只拉取本题需要的文件，下载完整分片后才根据行组统计跳读。关闭页面会释放内存。
+      </p>
+      <p>
+        日线价格保留历史报价，拆股前后的价格不能直接用来算收益。早期部分
+        high、low 和 open 为零，不能当成真实成交价。源数据中的无效日线日期
+        0000-00-00 在导入时映射至 1970-01-01。日内 volume
+        是累计值。报价量和成交量含义不同。
+      </p>
+      <footer>
+        数据与页面设计参考
+        <a href="https://trillionrows.com/dataset/stocks"
+          >ClickHouse · Trillion Rows / stocks</a
+        >
+        ·
+        <a href="https://github.com/ClickHouse/datasets/tree/main/stocks"
+          >原始加载说明</a
+        >
+        ·
+        <a href="https://github.com/alitrack/stocks-parquet-demo"
+          >DuckDB 版源码</a
+        >
+        · <a href="#tables">返回顶部 ↑</a>
+      </footer>
+    </main>
+    <script src="queries.js"></script>
+    <script type="module" src="stocks.js"></script>
+  </body>
 </html>

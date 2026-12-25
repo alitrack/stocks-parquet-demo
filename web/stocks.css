@@ -1,0 +1,377 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --paper: white;
+  --ink: #080808;
+  --line: #c8c8c8;
+  --bar: #ededed;
+  --fill: #0001;
+  --link: #007bd2;
+  --fn: #915500;
+  --val: #087700;
+  --col: #007687;
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    15px/1.55 "IBM Plex Mono",
+    "Liberation Mono",
+    monospace;
+}
+body.dark {
+  color-scheme: dark;
+  --paper: #141414;
+  --ink: #eee;
+  --line: #555;
+  --bar: #252525;
+  --fill: #fff2;
+  --link: #61baff;
+  --fn: #ffc064;
+  --val: #85e78a;
+  --col: #62e8ec;
+}
+header {
+  padding: 16px 16px 14px;
+  border-bottom: 2px solid;
+}
+header .line {
+  margin-bottom: 4px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+}
+.right {
+  margin-left: auto;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+h1 {
+  font-size: 26px;
+  line-height: 40px;
+  word-spacing: -7px;
+}
+h1 a:first-child {
+  color: #eb00e3;
+}
+h1 a:last-child {
+  color: #0091ff;
+}
+h2 {
+  padding: 24px 16px 10px;
+  font-size: 20px;
+}
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+.button,
+input,
+small,
+select {
+  display: inline-block;
+  font-family: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 4px 12px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+input {
+  cursor: text;
+  width: 115px;
+  padding: 4px 6px;
+}
+small {
+  font-size: 13px;
+  padding: 2px 8px;
+}
+button:hover,
+.button:hover,
+[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.band,
+summary {
+  background: var(--bar);
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+.band b {
+  font-size: 16px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding-block: 6px;
+}
+th button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+code {
+  background: var(--bar);
+  padding: 3px 5px;
+  font-size: 14px;
+}
+#catalog td:not(:first-child) {
+  background:
+    linear-gradient(90deg, var(--fill) var(--w), transparent var(--w)),
+    var(--fill);
+}
+.actions {
+  float: right;
+  margin-left: 12px;
+}
+pre {
+  margin: 0;
+  padding: 13px 16px;
+  overflow: auto;
+  font:
+    14px/1.45 "Liberation Mono",
+    monospace;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+  color: var(--col);
+  border-block: 1px solid var(--line);
+}
+pre b {
+  color: var(--ink);
+}
+pre i {
+  color: var(--val);
+  font-style: normal;
+}
+pre em {
+  color: var(--fn);
+  font-style: normal;
+}
+#snippet,
+#alt {
+  background: #000;
+  color: #28ebef;
+  --ink: white;
+  --val: #42ef56;
+  --fn: #ffd04c;
+}
+p,
+.info,
+footer,
+.result:not(:empty),
+#panel {
+  padding: 10px 16px;
+  margin: 0;
+}
+.note,
+.params {
+  margin-top: 5px;
+}
+.info,
+.est,
+.rt,
+footer {
+  font-size: 13px;
+}
+.est {
+  margin-top: 4px;
+}
+.errbox,
+.bad {
+  color: #cc3952;
+}
+.scroll {
+  overflow: auto;
+  max-height: 440px;
+}
+.scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--bar);
+}
+summary {
+  cursor: pointer;
+}
+details p {
+  max-width: 94ch;
+}
+footer {
+  border-top: 2px solid;
+  margin-top: 26px;
+}
+.plot {
+  width: 100%;
+  max-height: 240px;
+  display: block;
+  margin: 12px 0;
+}
+.rt {
+  margin-bottom: 7px;
+}
+#panel[hidden] {
+  display: none;
+}
+#links a {
+  display: block;
+}
+.links {
+  columns: 3;
+  column-width: 300px;
+}
+.links a {
+  display: block;
+}
+tr:hover {
+  background: var(--fill);
+}
+.run {
+  min-width: 58px;
+}
+section {
+  scroll-margin-top: 6px;
+}
+@media (min-width: 751px) and (max-width: 1050px) {
+  #catalog td,
+  #catalog th {
+    padding: 6px;
+    font-size: 12px;
+  }
+  #catalog code,
+  #catalog button {
+    font-size: 12px;
+    padding: 3px;
+  }
+  #catalog .line {
+    gap: 3px;
+  }
+  .band b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 750px) {
+  #catalog thead {
+    display: none;
+  }
+  #catalog tr {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #catalog td:first-child {
+    grid-column: 1/-1;
+  }
+  #catalog td:not(:first-child) {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  #catalog td[data-k]:before {
+    content: attr(data-k);
+    font-size: 10px;
+    display: block;
+  }
+  #catalog td:first-child .line {
+    justify-content: space-between;
+  }
+  .links {
+    columns: 1;
+  }
+}
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+  }
+  header,
+  .band,
+  td,
+  th,
+  summary,
+  p,
+  .info,
+  footer,
+  pre,
+  h2,
+  #panel,
+  .result:not(:empty) {
+    padding-inline: 10px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  small {
+    display: none;
+  }
+  header .right {
+    margin-left: 0;
+  }
+  .band nav {
+    margin-left: 0;
+  }
+  button,
+  .button {
+    padding: 5px 8px;
+  }
+  #catalog tr {
+    grid-template-columns: 1fr 1fr;
+  }
+  #catalog td:first-child code {
+    font-size: 12px;
+  }
+  .band b {
+    font-size: 15px;
+  }
+  pre {
+    font-size: 13px;
+  }
+  .actions {
+    margin-left: 0;
+  }
+  .line {
+    gap: 6px;
+  }
+  .params {
+    width: 100%;
+  }
+  input {
+    font-size: 16px;
+  }
+  header span {
+    order: 2;
+  }
+  #catalog .right {
+    margin-left: 0;
+  }
+}

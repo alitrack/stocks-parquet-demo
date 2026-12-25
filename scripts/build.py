@@ -7,6 +7,8 @@ Pipeline (same load semantics as the wiki benchmark session):
   + stats.json (per-file / per-row-group index bounds for the estimate layer)
   + web/queries.js (14 query cards with file-requirement specs + reference numbers)
 """
+import hashlib
+from pathlib import Path
 import argparse
 import json
 import os
@@ -36,7 +38,7 @@ EXPECTED_ROWS = {
 CARDS = [
     ('q01', 'IBM 37 年周线（点查）', '官方 q01：toMonday→date_trunc week',
      'q01.sql', 'daily_sym', 1931, 2.9, 11.0,
-     {'symbol': ('IBM', '[A-Z0-9^.\-]{1,8}')}),
+     {'symbol': ('IBM', r'[A-Z0-9^.\-]{1,8}')}),
     ('q02', '最长跟踪的 300 个 symbol（join 小表）', '官方 q02',
      'q02.sql', 'daily_all', 300, 28.8, 79.0, {}),
     ('q03', '黑色星期一 1987-10-19（窗口+lag）', '官方 q03',
@@ -45,7 +47,7 @@ CARDS = [
      'q04.sql', 'none', 7, 2.9, 13.0, {}),
     ('q05', '单票单日逐笔（AABVF 2011-01-03）', '官方 q05（点查）',
      'q05.sql', 'intraday_symdate', 12, 1.2, 13.0,
-     {'symbol': ('AABVF', '[A-Z0-9^.\-]{1,8}'),
+     {'symbol': ('AABVF', r'[A-Z0-9^.\-]{1,8}'),
       'date': ('2011-01-03', r'\d{4}-\d{2}-\d{2}')}),
     ('q06', '年度交易稀疏度（分位数）', '官方 q06（仅小表）',
      'q06.sql', 'none', 4, 1.7, 10.0, {}),
@@ -63,8 +65,8 @@ CARDS = [
      'a4.sql', 'intraday_all', 1, 11.8, 44.0, {}),
     ('a5', 'intraday 平均价差', '补充聚合',
      'a5.sql', 'intraday_all', 1, 20.8, 33.0, {}),
-    ('j1', 'daily×intraday 聚合 join（桌面 67× 名场面）', '补充 join：朴素 2.83 亿中间行',
-     'j1.sql', 'both_all', 20, 38.5, 2579.0, {}),
+    ('j1', '按代码关联并聚合', '补充 join：按代码共有 480,993,706 对',
+     'j1.sql', 'both_all', 20, 36.7, 2579.0, {}),
 ]
 
 
@@ -112,19 +114,19 @@ SQL_SMALL = [
           FROM read_csv('__WORK__/history.txt', columns={'line':'VARCHAR'},
                         delim='\x01', quote='\x07', header=false)
           WHERE line NOT LIKE '#%' AND trim(line) != '')
-    TO '__OUT__/stocks_symbols.parquet' (FORMAT parquet, COMPRESSION zstd)'''),
+    TO '__OUT__/stocks_symbols.parquet' (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 9, PARQUET_VERSION V2)'''),
     ('stocks_listings', '''
-    COPY (SELECT regexp_extract(filename, 'stocks_([a-z]+)\.csv$', 1) AS market,
-                 regexp_extract(line, '([^,\s]+)\s*,?\s*$', 1) AS symbol,
-                 trim(trim(trim(regexp_replace(line, '[^,\s]+\s*,?\s*$', ''),
+    COPY (SELECT regexp_extract(filename, 'stocks_([a-z]+)\\.csv$', 1) AS market,
+                 regexp_extract(line, '([^,\\s]+)\\s*,?\\s*$', 1) AS symbol,
+                 trim(trim(trim(regexp_replace(line, '[^,\\s]+\\s*,?\\s*$', ''),
                            ', '), '"'), ' ') AS name
           FROM read_csv('__WORK__/stocks_*.csv', columns={'line':'VARCHAR'},
                         delim='\x01', quote='\x07', header=false, filename=true)
           WHERE line NOT LIKE '#%' AND trim(line) != '')
-    TO '__OUT__/stocks_listings.parquet' (FORMAT parquet, COMPRESSION zstd)'''),
+    TO '__OUT__/stocks_listings.parquet' (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 9, PARQUET_VERSION V2)'''),
     ('stocks_intraday_symbols', '''
     COPY (SELECT year, symbol, name, quotes, first_seen, last_seen FROM (
-          SELECT TRY_CAST(regexp_extract(filename, 'penny_(\d{4})_symbols\.csv$', 1) AS INT) AS year,
+          SELECT TRY_CAST(regexp_extract(filename, 'penny_(\\d{4})_symbols\\.csv$', 1) AS INT) AS year,
                  regexp_extract(line, '^"([^"]*)"', 1) AS symbol,
                  trim(BOTH '"' FROM regexp_extract(
                       line, '^"[^"]*",(.*),"[0-9]+","[^"]*","[^"]*"$', 1)) AS name,
@@ -135,7 +137,7 @@ SQL_SMALL = [
                         delim='\x01', quote='\x07', header=false, filename=true)
           WHERE line NOT LIKE '##%' AND line NOT LIKE '"SYMBOL"%' AND trim(line) != '')
           WHERE year IS NOT NULL)
-    TO '__OUT__/stocks_intraday_symbols.parquet' (FORMAT parquet, COMPRESSION zstd)'''),
+    TO '__OUT__/stocks_intraday_symbols.parquet' (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 9, PARQUET_VERSION V2)'''),
 ]
 
 
@@ -165,7 +167,7 @@ def main():
 
     # ---- daily: temp table then 26 letter files ----
     t0 = time.time()
-    con.execute('''
+    con.execute(r'''
     CREATE TABLE daily_tmp AS
     SELECT regexp_extract(filename, '([^/]+)\.csv$', 1) AS symbol,
            CASE WHEN c1 = '0000-00-00' THEN DATE '1970-01-01' ELSE TRY_CAST(c1 AS DATE) END AS date,
@@ -186,12 +188,12 @@ def main():
         COPY (SELECT * FROM daily_tmp WHERE upper(substr(symbol,1,1)) = '{L}'
                ORDER BY symbol, date)
         TO '{out}/daily_{L}.parquet'
-        (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 16384)''')
+        (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 9, PARQUET_VERSION V2, ROW_GROUP_SIZE 16384)''')
     report['timings']['daily'] = round(time.time() - t0, 2)
 
     # ---- intraday: 12 per-(year,chunk) files straight from CSVs ----
     t0 = time.time()
-    INTRADAY_SQL = '''
+    INTRADAY_SQL = r'''
             COPY (
             SELECT regexp_extract(filename, '([^/]+)\.csv$', 1) AS symbol,
                    TRY_CAST(c1 AS TIMESTAMP) AS time,
@@ -208,7 +210,7 @@ def main():
                           delim=',', quote='"')
             ORDER BY symbol, time)
             TO '__OUT__/intraday_@@Y@@_@@C@@.parquet'
-            (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 65536)'''
+            (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 9, PARQUET_VERSION V2, ROW_GROUP_SIZE 65536)'''
     for y in YEARS:
         for c in CHUNKS:
             con.execute(INTRADAY_SQL
@@ -218,7 +220,7 @@ def main():
 
     # ---- stats.json ----
     t0 = time.time()
-    stats = {'files': {}}
+    stats = {'files': {}, 'parquet_version': 2, 'zstd_level': 9}
     for f in sorted(os.listdir(out)):
         if not f.endswith('.parquet'):
             continue
@@ -244,7 +246,10 @@ def main():
                 e['time_min'], e['time_max'] = str(tmin)[:19], str(tmax)[:19]
             rgs.append(e)
         stats['files'][f[:-8]] = {
+            'raw': con.execute(f"SELECT sum(total_uncompressed_size) FROM parquet_metadata('{p}')").fetchall()[0][0],
+            'sha256': hashlib.sha256(Path(p).read_bytes()).hexdigest(),
             'bytes': os.path.getsize(p), 'rows': rows,
+            'columns': [list(r[:2]) for r in con.execute(f"DESCRIBE FROM '{p}'").fetchall()],
             'row_groups': rgs, 'path': f'data/{f}'}
     stats['built'] = time.strftime('%Y-%m-%d %H:%M:%S')
     with open(os.path.join(args.out, 'stats.json'), 'w') as fp:

@@ -1,0 +1,18 @@
+{
+ "files": {},
+ "timings": {
+  "small": 0.07,
+  "daily": 2.86,
+  "intraday": 5.8,
+  "stats": 0.13
+ },
+ "row_counts": {
+  "stocks_daily": 14910341,
+  "stocks_intraday": 28386526,
+  "stocks_symbols": 7084,
+  "stocks_listings": 17963,
+  "stocks_intraday_symbols": 38859
+ },
+ "total_bytes": 396338516,
+ "wall_s": 8.9
+}

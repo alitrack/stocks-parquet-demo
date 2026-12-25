@@ -1,0 +1,1 @@
+SELECT i.symbol, round(avg(i.price),3) AS avg_quote, round(avg(d.price),3) AS avg_daily, count(*) AS quotes FROM stocks_intraday i INNER JOIN stocks_daily d ON i.symbol = d.symbol GROUP BY i.symbol ORDER BY quotes DESC LIMIT 20;

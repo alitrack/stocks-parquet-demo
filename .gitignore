@@ -1,0 +1,13 @@
+web/data/
+web/stats.json
+web/.build/
+web/vendor/duckdb-eh.wasm
+web/vendor/duckdb-browser-eh.worker.js
+web/vendor/duckdb-wasm.tgz
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+server*.log
+data-v1.tar
+*.log

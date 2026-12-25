@@ -1,0 +1,61 @@
+name: Deploy demo to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 396MB of parquet cannot live in git (100MB/file hard cap); it ships as a
+      # release asset and is unpacked at deploy time. Same trick as the wasm
+      # blobs below (pattern proven in places-parquet-demo).
+      - name: Fetch data release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p web/data
+          gh release download v1-data -R "${{ github.repository }}" -p 'data-v1.tar' -O /tmp/data.tar
+          test $(stat -c%s /tmp/data.tar) -gt 390000000
+          tar -xf /tmp/data.tar -C web
+          test "$(ls web/data | wc -l)" -eq 41
+          test "$(du -sb web/data | cut -f1)" -ge 390000000
+          test "$(du -sb web/data | cut -f1)" -le 410000000
+          stat -c '%n %s' web/stats.json
+
+      # duckdb-wasm blobs (34MB) fetched from the npm registry tarball at deploy
+      # time instead of living in git history (jsDelivr truncates big files).
+      - name: Fetch duckdb-wasm vendor assets
+        run: |
+          mkdir -p web/vendor
+          curl -fsSL https://registry.npmjs.org/@duckdb/duckdb-wasm/-/duckdb-wasm-1.32.0.tgz -o /tmp/duckdb-wasm.tgz
+          mkdir -p /tmp/pkg && tar -xzf /tmp/duckdb-wasm.tgz -C /tmp/pkg
+          cp /tmp/pkg/package/dist/duckdb-eh.wasm web/vendor/
+          cp /tmp/pkg/package/dist/duckdb-browser-eh.worker.js web/vendor/
+          test $(stat -c%s web/vendor/duckdb-eh.wasm) -eq 34242586
+          stat -c '%n %s' web/vendor/*
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

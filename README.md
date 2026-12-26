@@ -18,6 +18,8 @@ English is the default. Use the header button to switch languages. Switching rel
 
 Browse the catalog, download individual files or run 14 examples. The engine loads on first use. Reference tables load only when needed. Q01 and Q05 use projected Parquet files for matching row groups when available. A full shard already in memory takes precedence. Other queries and previews use the original files, with up to four parallel requests. On HTTPS or localhost, Cache Storage can reuse SHA-256 verified files across reloads. Clear site data to free space. The original 41 downloads remain unchanged. The generated copies add about 234 MB to the static site. Query time excludes loading. The Performance section reports separate desktop measurements.
 
+[How we cut IBM query downloads by 98.32%](docs/point-reads.md) · [中文实测](docs/point-reads.zh.md)
+
 ## Local run
 
 ```bash

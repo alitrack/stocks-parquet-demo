@@ -5,6 +5,10 @@ your browser by a local DuckDB-WASM engine — no backend, no CDN, no install.**
 
 Live: https://alitrack.github.io/stocks-parquet-demo/
 
+[Compare Parquet and Vortex](https://alitrack.github.io/stocks-vortex-demo/compare.html) · [中文对比](https://alitrack.github.io/stocks-vortex-demo/compare.html?lang=zh) · [Vortex source](https://github.com/alitrack/stocks-vortex-demo)
+
+Open either edition at the same SQL example. The comparison includes three recorded browser sessions per edition, with first scans and repeat scans shown separately.
+
 The dataset is [trillionrows.com/dataset/stocks](https://trillionrows.com/dataset/stocks)
 (CMU Andy Pavlo's collection, mirrored by ClickHouse). The two price tables contain 43,296,867 rows. Three reference tables add 63,906. The 41 files use Parquet V2 and Zstd level 9 (322,848,434 bytes in v2-data). The uncompressed column sums Parquet page sizes before compression, after encoding.
 

@@ -8,6 +8,8 @@ const zh = language === "zh";
 const tr = (english, chinese) => zh ? chinese : english;
 if (zh) {
   document.documentElement.lang = "zh-CN";
+  const comparison = $("vortexCompare");
+  if (comparison) comparison.href += "?lang=zh";
   const article = $("pointReads");
   if (article) article.href = article.href.replace(/\.md$/, ".zh.md");
   document.title = "数据集 / 美股行情 — DuckDB";

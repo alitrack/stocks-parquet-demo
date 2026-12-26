@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>datasets / stocks — DuckDB</title>
     <link rel="stylesheet" href="stocks.css" />
   </head>
@@ -10,59 +11,57 @@
     <header>
       <div class="line">
         <h1>
-          <a href="https://trillionrows.com/dataset/stocks">datasets</a> /
-          <a href="#tables">stocks</a>
+          <a href="https://trillionrows.com/dataset/stocks"><span data-zh="数据集">datasets</span></a> /
+          <a href="#tables"><span data-zh="股票">stocks</span></a>
         </h1>
-        <small>finance</small><span>static · DuckDB-WASM</span>
+        <small><span data-zh="金融">finance</span></small><span><span data-zh="静态站 · DuckDB-WASM">static · DuckDB-WASM</span></span>
         <div class="right">
           <a
             class="button"
             href="https://github.com/alitrack/stocks-parquet-demo"
             >GitHub ↗</a
           >
+          <button id="language" lang="zh-CN">中文</button>
           <button id="theme">dark</button>
         </div>
-      </div>
-      美股历史行情 — Andy Pavlo 收集的两组未复权价格，1970–2006 年日线与
-      2008–2011 年日内报价。
-    </header>
+      </div><span data-zh="美股历史行情 — Andy Pavlo 收集的两组未复权价格，1970–2006 年日线与 2008–2011 年日内报价。">Historical US stocks collected by Andy Pavlo. Unadjusted daily prices from 1970–2006 and intraday quotes from 2008–2011.</span></header>
     <main>
       <div id="tables" class="band line">
-        <b id="summary">载入文件目录…</b>
+        <b id="summary"><span data-zh="载入文件目录…">Loading file catalog…</span></b>
         <nav class="right">
-          <a href="#get">获取</a> · <a href="#examples">示例</a> ·
-          <a href="#bench">性能</a> · <a href="#docs">文档</a>
+          <a href="#get"><span data-zh="获取">Get data</span></a> · <a href="#examples"><span data-zh="示例">Examples</span></a> ·
+          <a href="#bench"><span data-zh="性能">Performance</span></a> · <a href="#docs"><span data-zh="文档">Docs</span></a>
         </nav>
       </div>
       <div id="catalog"></div>
       <section id="panel" hidden></section>
-      <h2 id="get">Get it</h2>
+      <h2 id="get"><span data-zh="获取数据">Get it</span></h2>
       <div class="band line">
-        <b>使用 DuckDB</b><button id="cli">CLI</button
+        <b><span data-zh="使用 DuckDB">Use DuckDB</span></b><button id="cli">CLI</button
         ><button id="python">Python</button
-        ><a class="button" href="#examples">浏览器运行 ↓</a
-        ><button class="right" id="copy">copy</button>
+        ><a class="button" href="#examples"><span data-zh="浏览器运行 ↓">Run in browser ↓</span></a
+        ><button class="right" id="copy"><span data-zh="复制">Copy</span></button>
       </div>
       <pre id="snippet"></pre>
       <div class="line info">
         <span
-          >示例只读 IBM 所在的 I 分片。<a
+          ><span data-zh="示例只读 IBM 所在的 I 分片。">This example reads only the I shard containing IBM. </span><a
             href="https://github.com/alitrack/stocks-parquet-demo/releases/download/v2-data/data-v2.tar"
-            >下载全套 Parquet 与清单 ↓</a
+            ><span data-zh="下载全套 Parquet 与清单 ↓">Download all Parquet files and the manifest ↓</span></a
           ></span
         ><span class="right" id="engineStatus" role="status"
-          >首次运行时加载约 34 MB 引擎</span
+          ><span data-zh="首次运行时加载约 34 MB 引擎">The first query loads a ~34 MB engine</span></span
         ><span id="mCached"></span>
       </div>
-      <h2 id="examples">Example queries</h2>
+      <h2 id="examples"><span data-zh="查询示例">Example queries</span></h2>
       <div id="cards"></div>
-      <h2 id="bench">Performance</h2>
-      <div class="band"><b>单机查询 · 4 线程，预热后 3 轮中位数</b></div>
+      <h2 id="bench"><span data-zh="性能">Performance</span></h2>
+      <div class="band"><b><span data-zh="单机查询 · 4 线程，预热后 3 轮中位数">Desktop queries · 4 threads · median of 3 warm runs</span></b></div>
       <div class="scroll">
         <table>
           <thead>
             <tr>
-              <th>查询</th>
+              <th><span data-zh="查询">Query</span></th>
               <th>DuckDB 2.0.1</th>
               <th>clickhouse-local 27.1.1</th>
             </tr>
@@ -70,32 +69,19 @@
           <tbody id="timings"></tbody>
         </table>
       </div>
-      <p>
-        同机原生表与 MergeTree 对照。DuckDB 从 Python 提交到取回结果，ClickHouse
-        使用 --time，均不计进程启动。浏览器采用单线程 DuckDB-WASM 1.32.0（内核
-        1.4.3），本页的 SQL 计时不含文件获取。下方改写实验单独复跑。
-      </p>
+      <p><span data-zh="同机原生表与 MergeTree 对照。DuckDB 从 Python 提交到取回结果，ClickHouse 使用 --time，均不计进程启动。浏览器采用单线程 DuckDB-WASM 1.32.0（内核 1.4.3），本页的 SQL 计时不含文件获取。下方改写实验单独复跑。">Same machine, native DuckDB tables and ClickHouse MergeTree. DuckDB timings cover Python submission through result retrieval. ClickHouse uses --time. Both exclude process startup. This page runs single-threaded DuckDB-WASM 1.32.0 (engine 1.4.3). Browser SQL timings exclude file loading. The rewrite below was measured separately.</span></p>
       <details id="rewrite">
-        <summary>为什么关联查询的差距从 66 倍缩到 1.5 倍？</summary>
-        <p>
-          原写法按代码关联再聚合，两边分别用了 36.64 和 2,426
-          ms。先分组再连接只用 36.10 和 54 ms。DuckDB
-          在原计划中已经把聚合推到连接两侧。前 20
-          行逐列一致。这道题只按代码配对，不能代替按交易日对齐。
-        </p>
+        <summary><span data-zh="为什么关联查询的差距从 66 倍缩到 1.5 倍？">Why did the join gap shrink from 66× to 1.5×?</span></summary>
+        <p><span data-zh="原写法按代码关联再聚合，两边分别用了 36.64 和 2,426 ms。先分组再连接只用 36.10 和 54 ms。DuckDB 在原计划中已经把聚合推到连接两侧。前 20 行逐列一致。这道题只按代码配对，不能代替按交易日对齐。">Joining by symbol before aggregation took 36.64 ms in DuckDB and 2,426 ms in ClickHouse. Grouping first took 36.10 and 54 ms. DuckDB already pushed aggregation down on both sides. All columns matched in the top 20 rows. This pairs symbols across dates, so it cannot align trades by day.</span></p>
         <pre id="alt"></pre>
       </details>
-      <div class="band"><b>Parquet 编码与分发体积</b></div>
-      <p>
-        同一批 41 个文件，保留行序与行组。V1 + Zstd 为 396.34 MB，V2 为 334.90
-        MB，本站使用 V2 + Zstd 9，共 322.85 MB，较 V1 减少 18.54%。下表按十进制
-        MB 计。
-      </p>
+      <div class="band"><b><span data-zh="Parquet 编码与分发体积">Parquet encoding and download size</span></b></div>
+      <p><span data-zh="同一批 41 个文件，保留行序与行组。V1 + Zstd 为 396.34 MB，V2 为 334.90 MB，本站使用 V2 + Zstd 9，共 322.85 MB，较 V1 减少 18.54%。下表按十进制 MB 计。">The same 41 files retain their row order and row groups. V1 with Zstd took 396.34 MB and V2 took 334.90 MB. This site serves V2 with Zstd level 9 at 322.85 MB, 18.54% smaller than V1. Sizes below use decimal MB.</span></p>
       <div class="scroll">
         <table>
           <thead>
             <tr>
-              <th>文件</th>
+              <th><span data-zh="文件">Files</span></th>
               <th>V1</th>
               <th>V2</th>
               <th>V2 + Zstd 9</th>
@@ -103,13 +89,13 @@
           </thead>
           <tbody>
             <tr>
-              <td>日线</td>
+              <td><span data-zh="日线">Daily</span></td>
               <td>160.57</td>
               <td>153.09</td>
               <td>148.06</td>
             </tr>
             <tr>
-              <td>日内</td>
+              <td><span data-zh="日内">Intraday</span></td>
               <td>234.96</td>
               <td>181.00</td>
               <td>174.01</td>
@@ -117,34 +103,24 @@
           </tbody>
         </table>
       </div>
-      <h2 id="docs">Documentation</h2>
-      <div class="band"><b>Tables</b></div>
+      <h2 id="docs"><span data-zh="文档">Documentation</span></h2>
+      <div class="band"><b><span data-zh="数据表">Tables</span></b></div>
       <div id="schema"></div>
-      <div class="band"><b>Reading it</b></div>
-      <p>
-        两张行情表共 43,296,867 行，另外 63,906
-        行来自三张辅助表。日线按代码首字母分片，日内按年份和代码范围分片。浏览器只拉取本题需要的文件，下载完整分片后才根据行组统计跳读。关闭页面会释放内存。
-      </p>
-      <p>
-        日线价格保留历史报价，拆股前后的价格不能直接用来算收益。早期部分
-        high、low 和 open 为零，不能当成真实成交价。源数据中的无效日线日期
-        0000-00-00 在导入时映射至 1970-01-01。日内 volume
-        是累计值。报价量和成交量含义不同。
-      </p>
-      <footer>
-        数据与页面设计参考
-        <a href="https://trillionrows.com/dataset/stocks"
+      <div class="band"><b><span data-zh="数据说明">Reading the data</span></b></div>
+      <p><span data-zh="两张行情表共 43,296,867 行，另外 63,906 行来自三张辅助表。日线按代码首字母分片，日内按年份和代码范围分片。单股查询优先加载匹配行组所需的列，全表分析使用完整分片。浏览器可在本地缓存已校验的文件，清除站点数据可释放空间。">The two price tables contain 43,296,867 rows. Three reference tables add 63,906. Daily files split by initial, intraday files by year and symbol range. Single-stock queries load selected columns from matching row groups when possible. Full scans use original shards. Clear site data to remove verified files cached by your browser.</span></p>
+      <p><span data-zh="日线价格保留历史报价，拆股前后的价格不能直接用来算收益。早期部分 high、low 和 open 为零，不能当成真实成交价。源数据中的无效日线日期 0000-00-00 在导入时映射至 1970-01-01。日内 volume 是累计值。报价量和成交量含义不同。">Prices are unadjusted. Account for splits before calculating returns. Some early high, low and open values use zero for missing prices. Import maps invalid daily dates (0000-00-00) to 1970-01-01. Intraday volume is cumulative. Quote size and traded volume measure different things.</span></p>
+      <footer><span data-zh="数据与页面设计参考">Data and design inspired by</span><a href="https://trillionrows.com/dataset/stocks"
           >ClickHouse · Trillion Rows / stocks</a
         >
         ·
         <a href="https://github.com/ClickHouse/datasets/tree/main/stocks"
-          >原始加载说明</a
+          ><span data-zh="原始加载说明">Original loading instructions</span></a
         >
         ·
         <a href="https://github.com/alitrack/stocks-parquet-demo"
-          >DuckDB 版源码</a
+          ><span data-zh="DuckDB 版源码">DuckDB source code</span></a
         >
-        · <a href="#tables">返回顶部 ↑</a>
+        · <a href="#tables"><span data-zh="返回顶部 ↑">Back to top ↑</span></a>
       </footer>
     </main>
     <script src="queries.js"></script>

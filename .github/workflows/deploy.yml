@@ -34,6 +34,11 @@ jobs:
           test "$(ls web/data | wc -l)" -eq 41
           stat -c '%n %s' web/stats.json
 
+      - name: Build point lookup files
+        run: |
+          python3 -m pip install duckdb==2.0.1
+          python3 scripts/points.py
+
       # duckdb-wasm blobs (34MB) fetched from the npm registry tarball at deploy
       # time instead of living in git history (jsDelivr truncates big files).
       - name: Fetch duckdb-wasm vendor assets

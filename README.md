@@ -14,7 +14,9 @@ The dataset is [trillionrows.com/dataset/stocks](https://trillionrows.com/datase
   sorted `(symbol, time)`, row groups of 65,536
 - 3 small tables → 3 tiny files, loaded at boot
 
-Browse the catalog, download individual files or run 14 examples. The engine and three small tables load on first use. The browser fetches whole shards and can skip row groups during decoding. Query time excludes loading. The Performance section reports separate desktop measurements.
+English is the default. Use the header button to switch languages. Switching reloads the page and clears active results. The choice persists when local storage is available. Direct links accept `?lang=en` and `?lang=zh`.
+
+Browse the catalog, download individual files or run 14 examples. The engine loads on first use. Reference tables load only when needed. Q01 and Q05 use projected Parquet files for matching row groups when available. A full shard already in memory takes precedence. Other queries and previews use the original files, with up to four parallel requests. On HTTPS or localhost, Cache Storage can reuse SHA-256 verified files across reloads. Clear site data to free space. The original 41 downloads remain unchanged. The generated copies add about 234 MB to the static site. Query time excludes loading. The Performance section reports separate desktop measurements.
 
 ## Local run
 
@@ -22,6 +24,10 @@ Browse the catalog, download individual files or run 14 examples. The engine and
 # fetch the data release asset (323MB) — or rebuild from raw archives (below)
 gh release download v2-data -R alitrack/stocks-parquet-demo -O data-v2.tar
 tar -xf data-v2.tar -C web          # web/data/*.parquet + web/stats.json
+
+# Generate the point lookup files and digests. Without this step the original
+# release manifest still works with full shards and in-memory reuse.
+uv run --with duckdb==2.0.1 python scripts/points.py
 
 # wasm blobs (34MB) from the npm registry — do not use jsDelivr for these
 mkdir -p web/vendor
